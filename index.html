@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMAREL — Mapa de Insumos & Libros</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --terracotta: #8B4A2B;
+    --terracotta-light: #B5694A;
+    --cream: #F5EFE6;
+    --cream-dark: #E8DDD0;
+    --brown: #2C1A0E;
+    --brown-mid: #4A2E1A;
+    --tan: #D4B896;
+    --gold: #C4952A;
+    --gold-light: #E8B84B;
+    --parchment: #F0E8D8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--brown);
+    color: var(--cream);
+    font-family: 'Cormorant Garamond', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    padding: 40px 20px 20px;
+    border-bottom: 1px solid rgba(196,149,42,0.3);
+    position: relative;
+  }
+  .header::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .header-eyebrow {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--gold);
+    margin-bottom: 8px;
+    opacity: 0.8;
+  }
+  .header-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 600;
+    letter-spacing: 8px;
+    color: var(--cream);
+    margin-bottom: 6px;
+  }
+  .header-tagline {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 15px;
+    color: var(--tan);
+    letter-spacing: 2px;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    padding: 28px 20px 0;
+    border-bottom: 1px solid rgba(196,149,42,0.2);
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 12px 32px;
+    color: var(--tan);
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-bottom: -1px;
+  }
+  .tab-btn:hover { color: var(--cream); }
+  .tab-btn.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+  }
+
+  /* TAB CONTENT */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ===== MAP TAB ===== */
+  .map-section {
+    padding: 30px 20px;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+  .map-container {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .map-wrapper {
+    position: relative;
+    background: #1A0E08;
+    border: 1px solid rgba(196,149,42,0.25);
+    border-radius: 4px;
+    overflow: hidden;
+    padding: 16px;
+  }
+
+  .map-title-overlay {
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    opacity: 0.6;
+    margin-bottom: 8px;
+  }
+
+  /* Mexico SVG Map */
+  .mexico-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* Ingredient Markers */
+  .marker {
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+  .marker:hover .marker-circle { transform: scale(1.3); filter: brightness(1.3); }
+  .marker:hover .marker-label { opacity: 1; }
+  .marker.selected .marker-circle { filter: brightness(1.5); }
+  .marker.selected .marker-pulse { animation: pulse 1.5s infinite; }
+
+  .marker-circle {
+    transition: transform 0.25s ease, filter 0.25s ease;
+    transform-origin: center;
+  }
+
+  .marker-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 9px;
+    fill: var(--cream);
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+    text-anchor: middle;
+    letter-spacing: 0.5px;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.3; r: 10; }
+    50% { opacity: 0; r: 16; }
+  }
+
+  /* INFO PANEL */
+  .info-panel {
+    background: rgba(26, 14, 8, 0.9);
+    border: 1px solid rgba(196,149,42,0.3);
+    border-radius: 4px;
+    overflow: hidden;
+    position: sticky;
+    top: 20px;
+    transition: all 0.4s ease;
+  }
+
+  .info-panel-default {
+    padding: 40px 24px;
+    text-align: center;
+    color: var(--tan);
+  }
+  .info-panel-default .default-icon {
+    font-size: 36px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+  }
+  .info-panel-default p {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 14px;
+    line-height: 1.7;
+    opacity: 0.6;
+  }
+
+  .info-panel-content {
+    display: none;
+  }
+  .info-panel-content.visible { display: block; }
+  .info-panel-default.hidden { display: none; }
+
+  .info-header {
+    padding: 20px 24px;
+    position: relative;
+    border-bottom: 1px solid rgba(196,149,42,0.2);
+  }
+  .info-book-tag {
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 3px;
+    padding: 3px 8px;
+    border-radius: 2px;
+    display: inline-block;
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  .info-name {
+    font-family: 'Cinzel', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--cream);
+    letter-spacing: 3px;
+    margin-bottom: 4px;
+  }
+  .info-region {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 13px;
+    color: var(--tan);
+  }
+  .info-state {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    margin-top: 2px;
+  }
+
+  .info-body {
+    padding: 20px 24px;
+  }
+  .info-description {
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--cream-dark);
+    margin-bottom: 18px;
+  }
+  .info-factbox {
+    background: rgba(196,149,42,0.08);
+    border-left: 2px solid var(--gold);
+    padding: 12px 16px;
+    margin-bottom: 0;
+  }
+  .info-factbox-label {
+    font-family: 'Cinzel', serif;
+    font-size: 8px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  .info-factbox p {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 13px;
+    color: var(--tan);
+    line-height: 1.6;
+  }
+
+  /* Legend */
+  .map-legend {
+    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 2px;
+    transition: background 0.2s;
+    border: 1px solid transparent;
+  }
+  .legend-item:hover { background: rgba(255,255,255,0.05); }
+  .legend-item.selected { border-color: rgba(196,149,42,0.4); }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .legend-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    color: var(--tan);
+  }
+
+  /* ===== BOOKS TAB ===== */
+  .books-section {
+    padding: 30px 20px 40px;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+  .books-section-title {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+  .books-section-title h2 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(18px, 3vw, 28px);
+    letter-spacing: 6px;
+    color: var(--cream);
+    margin-bottom: 8px;
+  }
+  .books-section-title p {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    color: var(--tan);
+    font-size: 14px;
+  }
+
+  /* Books Grid */
+  .books-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    margin-bottom: 40px;
+  }
+
+  .book-card {
+    background: rgba(26,14,8,0.8);
+    border: 1px solid rgba(196,149,42,0.2);
+    border-radius: 4px;
+    overflow: hidden;
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+  .book-card:hover {
+    border-color: rgba(196,149,42,0.5);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+  }
+
+  /* Book spine visual */
+  .book-spine-visual {
+    position: relative;
+    height: 240px;
+    display: flex;
+    overflow: hidden;
+  }
+
+  .book-spine-side {
+    width: 28px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-family: 'Cinzel', serif;
+    font-size: 8px;
+    letter-spacing: 3px;
+    color: rgba(255,255,255,0.6);
+  }
+
+  .book-cover-area {
+    flex: 1;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+  }
+
+  .book-cover-border {
+    position: absolute;
+    top: 8px; left: 8px; right: 8px; bottom: 8px;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+  .book-cover-border::before {
+    content: '';
+    position: absolute;
+    top: 4px; left: 4px; right: 4px; bottom: 4px;
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 1px;
+  }
+
+  .book-number {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    opacity: 0.5;
+  }
+  .book-cover-title {
+    font-family: 'Cinzel', serif;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .book-cover-subtitle {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 11px;
+    text-align: center;
+    opacity: 0.7;
+    margin-top: 4px;
+  }
+  .book-agave-icon {
+    text-align: center;
+    font-size: 28px;
+    margin: 8px 0;
+  }
+
+  /* Book interior preview */
+  .book-interior {
+    padding: 16px;
+    background: var(--parchment);
+    border-top: 2px solid;
+  }
+  .book-interior-label {
+    font-family: 'Cinzel', serif;
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: var(--brown-mid);
+    margin-bottom: 10px;
+    opacity: 0.6;
+  }
+
+  /* Bottle illustration in book */
+  .bottles-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .bottle-sketch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .bottle-svg-container { width: 36px; }
+  .bottle-name {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 8px;
+    color: var(--brown-mid);
+    text-align: center;
+    line-height: 1.2;
+    opacity: 0.8;
+  }
+
+  /* Recipe book card */
+  .recipe-book-card {
+    background: linear-gradient(135deg, #1a0e08 0%, #2c1a0e 100%);
+    border: 1px solid rgba(196,149,42,0.4);
+    border-radius: 4px;
+    padding: 30px 24px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    margin-top: 0;
+  }
+  .recipe-book-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(ellipse at center, rgba(196,149,42,0.05) 0%, transparent 70%);
+  }
+  .recipe-book-eyebrow {
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 4px;
+    color: var(--gold);
+    margin-bottom: 12px;
+  }
+  .recipe-book-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(18px, 3vw, 26px);
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: var(--cream);
+    margin-bottom: 8px;
+  }
+  .recipe-book-subtitle {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 15px;
+    color: var(--tan);
+    margin-bottom: 20px;
+  }
+  .recipe-book-desc {
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--cream-dark);
+    max-width: 600px;
+    margin: 0 auto 20px;
+  }
+
+  /* Contents preview */
+  .recipe-contents {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 20px;
+    text-align: left;
+  }
+  .recipe-chapter {
+    background: rgba(196,149,42,0.06);
+    border: 1px solid rgba(196,149,42,0.15);
+    padding: 12px;
+    border-radius: 2px;
+  }
+  .recipe-chapter-num {
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+  .recipe-chapter-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--cream);
+    margin-bottom: 4px;
+  }
+  .recipe-chapter-desc {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 11px;
+    color: var(--tan);
+    line-height: 1.5;
+  }
+
+  /* Divider */
+  .ornament-divider {
+    text-align: center;
+    margin: 30px 0;
+    color: var(--gold);
+    opacity: 0.4;
+    font-size: 18px;
+    letter-spacing: 12px;
+  }
+
+  /* Set overview */
+  .set-overview {
+    background: rgba(26,14,8,0.6);
+    border: 1px solid rgba(196,149,42,0.2);
+    border-radius: 4px;
+    padding: 24px;
+    margin-bottom: 30px;
+  }
+  .set-overview-title {
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    letter-spacing: 4px;
+    color: var(--gold);
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .set-stats {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    flex-wrap: wrap;
+  }
+  .set-stat {
+    text-align: center;
+  }
+  .set-stat-number {
+    font-family: 'Cinzel', serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--gold);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .set-stat-label {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 12px;
+    color: var(--tan);
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .map-container { grid-template-columns: 1fr; }
+    .books-grid { grid-template-columns: repeat(2, 1fr); }
+    .recipe-contents { grid-template-columns: 1fr; }
+    .info-panel { position: static; }
+  }
+  @media (max-width: 600px) {
+    .books-grid { grid-template-columns: 1fr; }
+    .tabs { gap: 0; }
+    .tab-btn { padding: 12px 16px; font-size: 9px; }
+    .set-stats { gap: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-eyebrow">COLECCIÓN · AMAREL · 2026</div>
+  <div class="header-title">AMAREL</div>
+  <div class="header-tagline">Harmony Between Horizons — Los Orígenes</div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('map')">🗺 MAPA DE INSUMOS</button>
+  <button class="tab-btn" onclick="showTab('books')">📚 LOS CUATRO LIBROS</button>
+</div>
+
+<!-- ===== TAB 1: MAP ===== -->
+<div id="tab-map" class="tab-content active">
+<div class="map-section">
+  <div class="map-container">
+
+    <!-- Map -->
+    <div class="map-wrapper">
+      <div class="map-title-overlay">REPÚBLICA MEXICANA — ORIGEN DE CADA INSUMO</div>
+
+      <svg id="mexicoMap" class="mexico-svg" viewBox="0 0 880 560" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+            <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.6" fill="rgba(196,149,42,0.08)"/>
+          </pattern>
+        </defs>
+
+        <!-- Background -->
+        <rect width="880" height="560" fill="#0d0805"/>
+        <rect width="880" height="560" fill="url(#dots)"/>
+
+        <!-- Ocean subtle -->
+        <rect width="880" height="560" fill="rgba(10,30,60,0.2)" rx="2"/>
+
+        <!-- === MEXICO MAINLAND === -->
+        <!-- Approximate polygon for mainland Mexico -->
+        <path id="mexico-main" 
+          d="M 40 18
+             L 110 12
+             L 200 10
+             L 310 8
+             L 420 12
+             L 490 28
+             L 535 52
+             L 570 78
+             L 592 118
+             L 590 165
+             L 598 215
+             L 612 268
+             L 622 302
+             L 652 345
+             L 696 365
+             L 720 350
+             L 738 320
+             L 758 295
+             L 798 298
+             L 838 318
+             L 858 312
+             L 868 295
+             L 852 260
+             L 840 245
+             L 838 310
+             L 812 335
+             L 768 345
+             L 748 340
+             L 742 365
+             L 730 398
+             L 716 420
+             L 700 442
+             L 688 455
+             L 668 462
+             L 638 460
+             L 608 458
+             L 578 455
+             L 558 460
+             L 545 470
+             L 530 472
+             L 516 462
+             L 498 448
+             L 476 432
+             L 450 425
+             L 420 418
+             L 395 416
+             L 368 408
+             L 340 398
+             L 315 385
+             L 293 372
+             L 268 358
+             L 245 345
+             L 228 326
+             L 218 308
+             L 210 292
+             L 200 278
+             L 192 265
+             L 185 250
+             L 178 232
+             L 165 210
+             L 150 188
+             L 135 165
+             L 118 142
+             L 105 118
+             L 90 98
+             L 82 78
+             L 72 58
+             L 58 40
+             Z"
+          fill="rgba(139,74,43,0.25)"
+          stroke="rgba(196,149,42,0.45)"
+          stroke-width="1.2"
+          stroke-linejoin="round"
+        />
+
+        <!-- Yucatan inner coast correction -->
+        <path 
+          d="M 796 298 L 840 246 L 855 255 L 868 295 L 858 312 L 838 318 L 798 298"
+          fill="rgba(139,74,43,0.25)"
+          stroke="rgba(196,149,42,0.35)"
+          stroke-width="1"
+          stroke-linejoin="round"
+        />
+
+        <!-- === BAJA CALIFORNIA PENINSULA === -->
+        <path id="baja-california"
+          d="M 40 18
+             L 38 30
+             L 36 52
+             L 34 80
+             L 32 110
+             L 34 140
+             L 36 168
+             L 42 195
+             L 50 222
+             L 60 248
+             L 72 268
+             L 82 280
+             L 88 275
+             L 84 255
+             L 78 232
+             L 72 205
+             L 68 175
+             L 66 145
+             L 64 115
+             L 62 85
+             L 60 60
+             L 55 38
+             Z"
+          fill="rgba(139,74,43,0.22)"
+          stroke="rgba(196,149,42,0.4)"
+          stroke-width="1"
+          stroke-linejoin="round"
+        />
+
+        <!-- Gulf of California label -->
+        <text x="68" y="175" fill="rgba(196,149,42,0.2)" font-size="7" font-family="Cinzel" letter-spacing="0.5" transform="rotate(-72, 68, 175)">GOLFO DE CALIFORNIA</text>
+
+        <!-- Gulf of Mexico label -->
+        <text x="650" y="220" fill="rgba(196,149,42,0.18)" font-size="8" font-family="Cinzel" letter-spacing="0.5">GOLFO DE MÉXICO</text>
+
+        <!-- Pacifico label -->
+        <text x="170" y="420" fill="rgba(196,149,42,0.15)" font-size="8" font-family="Cinzel" letter-spacing="0.5" transform="rotate(-30, 170, 420)">OCÉANO PACÍFICO</text>
+
+        <!-- Decorative corner ornaments -->
+        <text x="12" y="20" fill="rgba(196,149,42,0.3)" font-size="12">✦</text>
+        <text x="858" y="20" fill="rgba(196,149,42,0.3)" font-size="12">✦</text>
+        <text x="12" y="550" fill="rgba(196,149,42,0.3)" font-size="12">✦</text>
+        <text x="858" y="550" fill="rgba(196,149,42,0.3)" font-size="12">✦</text>
+
+        <!-- Compass rose (simplified) -->
+        <g transform="translate(820, 490)" opacity="0.25">
+          <circle r="18" fill="none" stroke="rgba(196,149,42,0.6)" stroke-width="0.8"/>
+          <text x="0" y="-22" text-anchor="middle" fill="var(--gold)" font-size="7" font-family="Cinzel">N</text>
+          <text x="0" y="28" text-anchor="middle" fill="var(--tan)" font-size="6" font-family="Cinzel">S</text>
+          <text x="24" y="3" text-anchor="middle" fill="var(--tan)" font-size="6" font-family="Cinzel">E</text>
+          <text x="-24" y="3" text-anchor="middle" fill="var(--tan)" font-size="6" font-family="Cinzel">O</text>
+          <line x1="0" y1="-16" x2="0" y2="16" stroke="rgba(196,149,42,0.6)" stroke-width="0.8"/>
+          <line x1="-16" y1="0" x2="16" y2="0" stroke="rgba(196,149,42,0.4)" stroke-width="0.8"/>
+          <polygon points="0,-14 -3,-4 3,-4" fill="rgba(196,149,42,0.7)"/>
+        </g>
+
+        <!-- Scale decorative line -->
+        <line x1="20" y1="540" x2="120" y2="540" stroke="rgba(196,149,42,0.25)" stroke-width="0.8"/>
+        <text x="65" y="552" text-anchor="middle" fill="rgba(196,149,42,0.25)" font-size="6" font-family="Cinzel">ESCALA APROX.</text>
+
+        <!-- ===== INGREDIENT MARKERS ===== -->
+        <!-- Will be rendered by JS -->
+        <g id="markers-group"></g>
+
+        <!-- Tooltip lines (connection from marker to label) -->
+        <g id="lines-group"></g>
+
+      </svg>
+
+      <!-- Map Legend -->
+      <div class="map-legend" id="mapLegend"></div>
+    </div>
+
+    <!-- Info Panel -->
+    <div class="info-panel" id="infoPanel">
+      <div class="info-panel-default" id="infoPanelDefault">
+        <div class="default-icon">🌵</div>
+        <p>Selecciona un insumo en el mapa para descubrir su origen y la historia detrás de cada licor AMAREL.</p>
+        <br>
+        <p style="opacity:0.4; font-size:11px; font-family: Cinzel; letter-spacing: 2px; font-style: normal;">12 INSUMOS · 12 REGIONES · 1 ALMA</p>
+      </div>
+      <div class="info-panel-content" id="infoPanelContent">
+        <div class="info-header" id="infoHeader">
+          <div class="info-book-tag" id="infoBookTag"></div>
+          <div class="info-name" id="infoName"></div>
+          <div class="info-region" id="infoRegion"></div>
+          <div class="info-state" id="infoState"></div>
+        </div>
+        <div class="info-body">
+          <p class="info-description" id="infoDesc"></p>
+          <div class="info-factbox">
+            <div class="info-factbox-label">DATO DE ORIGEN</div>
+            <p id="infoFact"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /map-container -->
+</div><!-- /map-section -->
+</div><!-- /tab-map -->
+
+
+<!-- ===== TAB 2: BOOKS ===== -->
+<div id="tab-books" class="tab-content">
+<div class="books-section">
+
+  <div class="books-section-title">
+    <h2>LA COLECCIÓN COMPLETA</h2>
+    <p>Cuatro libros. Doce licores. Un recetario ilustrado. Una experiencia sin igual.</p>
+  </div>
+
+  <!-- Set Stats -->
+  <div class="set-overview">
+    <div class="set-overview-title">RESUMEN DE LA COLECCIÓN</div>
+    <div class="set-stats">
+      <div class="set-stat">
+        <div class="set-stat-number">4</div>
+        <div class="set-stat-label">Libros temáticos</div>
+      </div>
+      <div class="set-stat">
+        <div class="set-stat-number">12</div>
+        <div class="set-stat-label">Licores de 100ml</div>
+      </div>
+      <div class="set-stat">
+        <div class="set-stat-number">+1</div>
+        <div class="set-stat-label">Recetario ilustrado</div>
+      </div>
+      <div class="set-stat">
+        <div class="set-stat-number">12</div>
+        <div class="set-stat-label">Regiones de México</div>
+      </div>
+      <div class="set-stat">
+        <div class="set-stat-number">13.5%</div>
+        <div class="set-stat-label">ABV cada licor</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Four Books Grid -->
+  <div class="books-grid" id="booksGrid"></div>
+
+  <div class="ornament-divider">— ✦ —</div>
+
+  <!-- Recipe Book Card -->
+  <div class="recipe-book-card">
+    <div class="recipe-book-eyebrow">LIBRO COMPLEMENTARIO · PIEZA COLECCIONABLE</div>
+    <div class="recipe-book-title">EL RECETARIO AMAREL</div>
+    <div class="recipe-book-subtitle">Ilustrado a mano · Edición de colección</div>
+    <p class="recipe-book-desc">
+      Un libro de 60 páginas completamente ilustrado a mano por artistas jaliscienses. 
+      Cada uno de los 12 licores cuenta con ilustración botánica original, notas de cata, 
+      y 3 recetas de coctelería artesanal. Incluye mapas detallados de cada región productora 
+      y ensayos sobre el agave como alma de México.
+    </p>
+
+    <div class="recipe-contents">
+      <div class="recipe-chapter">
+        <div class="recipe-chapter-num">CAP. I</div>
+        <div class="recipe-chapter-title">El Alma del Agave</div>
+        <div class="recipe-chapter-desc">Historia y filosofía de Amarel. El agave como eje central de la cocina y la bebida mexicana.</div>
+      </div>
+      <div class="recipe-chapter">
+        <div class="recipe-chapter-num">CAP. II</div>
+        <div class="recipe-chapter-title">12 Perfiles de Sabor</div>
+        <div class="recipe-chapter-desc">Ilustraciones botánicas y notas de cata de cada licor. Cómo apreciar su color, aroma y palate.</div>
+      </div>
+      <div class="recipe-chapter">
+        <div class="recipe-chapter-num">CAP. III</div>
+        <div class="recipe-chapter-title">36 Recetas</div>
+        <div class="recipe-chapter-desc">Tres cócteles por cada licor, desde lo clásico hasta lo experimental. Con medidas, técnica y presentación.</div>
+      </div>
+      <div class="recipe-chapter">
+        <div class="recipe-chapter-num">CAP. IV</div>
+        <div class="recipe-chapter-title">Maridajes</div>
+        <div class="recipe-chapter-desc">Guía de combinaciones gastronómicas para cada licor, desde botanas jaliscienses hasta sobremesa internacional.</div>
+      </div>
+      <div class="recipe-chapter">
+        <div class="recipe-chapter-num">CAP. V</div>
+        <div class="recipe-chapter-title">Los Orígenes</div>
+        <div class="recipe-chapter-desc">Mapa ilustrado de las 12 regiones productoras. Historias de los campos y las personas detrás de cada insumo.</div>
+      </div>
+      <div class="recipe-chapter">
+        <div class="recipe-chapter-num">BONUS</div>
+        <div class="recipe-chapter-title">Notas del Catador</div>
+        <div class="recipe-chapter-desc">Páginas en blanco para que el coleccionista registre sus propias impresiones de cada experiencia de cata.</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /books-section -->
+</div><!-- /tab-books -->
+
+
+<script>
+// =========================================
+// DATA
+// =========================================
+const BOOKS = [
+  {
+    id: 'I', name: 'TIERRA', subtitle: 'Los Fundamentos',
+    textColor: '#F5EFE6', bgGradient: 'linear-gradient(160deg, #6B4220 0%, #3D2010 60%, #1a0a04 100%)',
+    spineColor: '#4A2E14',
+    accentColor: '#C4952A',
+    borderColor: 'rgba(196,149,42,0.6)',
+    description: 'El libro de las raíces. El agave como protagonista, la vainilla de Papantla como alma de México, y la almendra del norte como puente al mundo.',
+    ingredients: [
+      { name: 'Agave', icon: '🌿', region: 'Los Altos, Jal.' },
+      { name: 'Vainilla', icon: '🌸', region: 'Papantla, Ver.' },
+      { name: 'Almendra', icon: '🌰', region: 'Yaqui, Son.' }
+    ],
+    bottleColors: ['#C4952A', '#F5EFE6', '#D4B896']
+  },
+  {
+    id: 'II', name: 'FRUTO', subtitle: 'Los Tropicales',
+    textColor: '#F5EFE6', bgGradient: 'linear-gradient(160deg, #2A5C1A 0%, #183810 60%, #0a1a06 100%)',
+    spineColor: '#1F4514',
+    accentColor: '#7CB342',
+    borderColor: 'rgba(124,179,66,0.6)',
+    description: 'Las frutas silvestres y tropicales de los cañones y costas mexicanas. Sabores que nacen del sol y la lluvia de los trópicos jaliscienses y del Pacífico.',
+    ingredients: [
+      { name: 'Guayabilla', icon: '🍈', region: 'Sierra, Jal.' },
+      { name: 'Maracuyá', icon: '🟡', region: 'Costa, Ver.' },
+      { name: 'Tamarindo', icon: '🫘', region: 'Costa, Col.' }
+    ],
+    bottleColors: ['#8BC34A', '#FFB300', '#795548']
+  },
+  {
+    id: 'III', name: 'COSECHA', subtitle: 'Los Rojos',
+    textColor: '#F5EFE6', bgGradient: 'linear-gradient(160deg, #6B1515 0%, #3D0C0C 60%, #1a0404 100%)',
+    spineColor: '#4A1010',
+    accentColor: '#E53935',
+    borderColor: 'rgba(229,57,53,0.6)',
+    description: 'La trilogía roja de México. Los sabores que colorean la gastronomía nacional, de rubí a violeta, de la Costa Chica de Guerrero a los campos de Michoacán.',
+    ingredients: [
+      { name: 'Granada', icon: '🍎', region: 'Mezquital, Hgo.' },
+      { name: 'Zarzamora', icon: '🫐', region: 'Zamora, Mich.' },
+      { name: 'Jamaica', icon: '🌺', region: 'Costa Chica, Gro.' }
+    ],
+    bottleColors: ['#C62828', '#6A1B9A', '#E53935']
+  },
+  {
+    id: 'IV', name: 'ORIGEN', subtitle: 'Los Atemporales',
+    textColor: '#F5EFE6', bgGradient: 'linear-gradient(160deg, #2C1A0E 0%, #1a0e08 60%, #0a0504 100%)',
+    spineColor: '#1A0E08',
+    accentColor: '#8D6E63',
+    borderColor: 'rgba(141,110,99,0.6)',
+    description: 'Donde México se conecta con el mundo. El cacao de los mayas, el café del Soconusco y la macadamia que viajó de Hawaii para encontrar su hogar en Guerrero.',
+    ingredients: [
+      { name: 'Chocolate', icon: '🍫', region: 'Comalcalco, Tab.' },
+      { name: 'Café', icon: '☕', region: 'Soconusco, Chis.' },
+      { name: 'Macadamia', icon: '🌰', region: 'Álvarez, Gro.' }
+    ],
+    bottleColors: ['#4E342E', '#3E2723', '#FDD835']
+  }
+];
+
+const INGREDIENTS = [
+  {
+    id: 1, name: 'Agave', fullName: 'Licor de Agave',
+    region: 'Los Altos de Jalisco', state: 'JALISCO',
+    description: 'El corazón de Amarel. El agave azul Weber crece en los suelos rojizos y arcillosos de Los Altos, a más de 2,000 metros de altitud. La elevación y las noches frías crean piñas de azúcar compleja que son la base de todos nuestros licores.',
+    funFact: 'Un agave tarda entre 7 y 10 años en madurar. Solo se cosecha una vez en toda su vida. La piña puede pesar hasta 80 kilogramos.',
+    x: 238, y: 265, // SVG absolute coordinates
+    book: 'I', bookName: 'TIERRA', color: '#C4952A', bookColor: '#C4952A'
+  },
+  {
+    id: 2, name: 'Vainilla', fullName: 'Licor de Vainilla',
+    region: 'Papantla, Totonacapan', state: 'VERACRUZ',
+    description: 'Papantla es la cuna mundial de la vainilla. Los totonacas la cultivaron durante siglos antes de que el mundo la conociera. La vainilla de Papantla es una orquídea que se poliniza a mano, una a una, y tiene un perfil floral y cremoso que no tiene igual en el planeta.',
+    funFact: 'México fue el único productor de vainilla del mundo durante siglos. Cada flor de vainilla solo permanece abierta unas horas. Si no se poliniza ese día, no hay fruto.',
+    x: 570, y: 230,
+    book: 'I', bookName: 'TIERRA', color: '#F5EFE6', bookColor: '#C4952A'
+  },
+  {
+    id: 3, name: 'Almendra', fullName: 'Licor de Almendra',
+    region: 'Valle del Yaqui', state: 'SONORA',
+    description: 'El árido y soleado clima del Valle del Yaqui en Sonora es similar al Mediterráneo, condición ideal para el almendro. Las almendras sonorenses son grandes, de piel fina y sabor dulce-mantequilloso, resultado de suelos volcánicos y temperatura extrema entre día y noche.',
+    funFact: 'Sonora produce almendras de alto valor gracias a sus más de 300 días soleados al año y sus noches frías que concentran los azúcares del fruto.',
+    x: 155, y: 88,
+    book: 'I', bookName: 'TIERRA', color: '#D4B896', bookColor: '#C4952A'
+  },
+  {
+    id: 4, name: 'Guayabilla', fullName: 'Licor de Guayabilla',
+    region: 'Sierra de Jalisco', state: 'JALISCO',
+    description: 'La guayabilla silvestre crece en los profundos cañones y barrancas de la Sierra de Jalisco, a 1,200 metros de altitud. Más pequeña e intensa que la guayaba común, su pulpa amarilla esconde aromas tropicales con notas herbales y terrosas que solo da la sierra jalisciense.',
+    funFact: 'La guayabilla no se cultiva industrialmente. Se cosecha a mano, en pequeñas partidas, durante agosto y septiembre, en los cañones de la Sierra.',
+    x: 210, y: 285,
+    book: 'II', bookName: 'FRUTO', color: '#8BC34A', bookColor: '#7CB342'
+  },
+  {
+    id: 5, name: 'Maracuyá', fullName: 'Licor de Maracuyá',
+    region: 'Costa Central de Veracruz', state: 'VERACRUZ',
+    description: 'Las costas cálidas y húmedas de Veracruz, donde la brisa del Golfo se combina con suelos volcánicos, producen maracuyá de intensidad aromática excepcional. Los frutos son grandes, con acidez brillante y un perfume que persiste en nariz largo tiempo.',
+    funFact: 'Una sola planta de maracuyá puede producir hasta 200 frutos al año en el clima veracruzano. Veracruz es el principal productor de maracuyá de México.',
+    x: 610, y: 295,
+    book: 'II', bookName: 'FRUTO', color: '#FFB300', bookColor: '#7CB342'
+  },
+  {
+    id: 6, name: 'Tamarindo', fullName: 'Licor de Tamarindo',
+    region: 'Costa de Colima', state: 'COLIMA',
+    description: 'Colima es el estado con mayor rendimiento de tamarindo por hectárea en todo México. Los árboles centenarios de la costa colimense, frente al Pacífico, producen vainas excepcionalmente dulces y ácidas, con una complejidad única que combina notas de dátil, ciruela y mar.',
+    funFact: 'Colima produce hasta el 38% del tamarindo nacional con solo el 23% de la superficie. Su microclima tropical-seco es el secreto de la intensidad del fruto.',
+    x: 218, y: 325,
+    book: 'II', bookName: 'FRUTO', color: '#A1887F', bookColor: '#7CB342'
+  },
+  {
+    id: 7, name: 'Granada', fullName: 'Licor de Granada',
+    region: 'Valle del Mezquital', state: 'HIDALGO',
+    description: 'El Valle del Mezquital en Hidalgo ofrece el clima semiárido mediterráneo ideal para la granada. Suelos calcáreos, noches frías y días soleados producen frutos de color rubí intenso, con semillas jugosas y un perfil de taninos suaves y dulzor persistente.',
+    funFact: 'La granada llega a México con los conquistadores españoles en el siglo XVI, pero encontró en el Valle del Mezquital un terroir casi idéntico al de sus orígenes del Mediterráneo oriental.',
+    x: 462, y: 228,
+    book: 'III', bookName: 'COSECHA', color: '#C62828', bookColor: '#E53935'
+  },
+  {
+    id: 8, name: 'Zarzamora', fullName: 'Licor de Zarzamora',
+    region: 'Zamora, Los Reyes', state: 'MICHOACÁN',
+    description: 'Zamora de Hidalgo y Los Reyes son el epicentro mundial de la zarzamora. México es el mayor exportador del planeta y Michoacán produce el 95% nacional. Las barrancas michoacanas, con su clima templado y lluvias veraniegas, crean frutos de color negro intenso con dulzor-acidez perfecto.',
+    funFact: 'México exporta más de 100,000 toneladas de zarzamora al año. Michoacán colocó al país como el primer exportador mundial, superando a Polonia, Serbia y California.',
+    x: 312, y: 290,
+    book: 'III', bookName: 'COSECHA', color: '#7B1FA2', bookColor: '#E53935'
+  },
+  {
+    id: 9, name: 'Jamaica', fullName: 'Licor de Jamaica',
+    region: 'Costa Chica', state: 'GUERRERO',
+    description: 'La Costa Chica de Guerrero es la principal región productora de flor de jamaica en México. Las flores se secan al sol entre junio y noviembre, desarrollando un color rubí profundo y una acidez floral vibrante que define el perfil de la bebida y gastronomía mexicana.',
+    funFact: 'Guerrero aporta más del 40% de la flor de jamaica seca nacional. El agua de jamaica es la bebida refrescante no alcohólica más popular de México, presente en cada rincón del país.',
+    x: 378, y: 362,
+    book: 'III', bookName: 'COSECHA', color: '#E53935', bookColor: '#E53935'
+  },
+  {
+    id: 10, name: 'Chocolate', fullName: 'Licor de Chocolate',
+    region: 'Comalcalco', state: 'TABASCO',
+    description: 'Tabasco es la cuna del cacao en México. Comalcalco alberga plantaciones milenarias de cacao fino de aroma que datan de tiempos mayas. El cacao tabasqueño tiene notas de frutos rojos, tierra húmeda y especias, resultado de siglos de selección genética y cultivo bajo la sombra de selva tropical.',
+    funFact: 'El cacao de Tabasco fue la moneda de los mayas. Los granos servían para pagar tributos al Imperio Maya. Comalcalco es la única zona arqueológica maya construida con ladrillo, no piedra.',
+    x: 680, y: 358,
+    book: 'IV', bookName: 'ORIGEN', color: '#6D4C41', bookColor: '#8D6E63'
+  },
+  {
+    id: 11, name: 'Café', fullName: 'Licor de Café',
+    region: 'Soconusco', state: 'CHIAPAS',
+    description: 'El Soconusco en Chiapas es reconocido como una de las regiones cafetaleras más antiguas y prestigiosas del mundo. Cultivado en las faldas del Volcán Tacaná a 1,800 metros sobre el nivel del mar, el café chiapaneco es de tipo arábico lavado, con notas de chocolate oscuro, avellana y cítricos delicados.',
+    funFact: 'El café llega a Chiapas en 1847 traído por alemanes e italianos. Hoy el Soconusco produce granos que aparecen regularmente en las listas de los mejores cafés de especialidad del mundo.',
+    x: 628, y: 418,
+    book: 'IV', bookName: 'ORIGEN', color: '#3E2723', bookColor: '#8D6E63'
+  },
+  {
+    id: 12, name: 'Macadamia', fullName: 'Licor de Macadamia',
+    region: 'Álvarez, Coyuca de Catalán', state: 'GUERRERO',
+    description: 'Las montañas del norte de Guerrero, entre los 900 y 1,400 metros de altitud, ofrecen el clima subtropical perfecto para la macadamia. México es uno de los principales productores mundiales. Las nueces guerrerenses son excepcionalmente cremosas y ricas en aceite natural, con un perfil mantecoso inigualable.',
+    funFact: 'La macadamia llega a Guerrero desde Hawaii en los años 1970. En apenas 50 años, México pasó de no producir nada a ser competidor de Australia y Hawaii como proveedor global premium.',
+    x: 352, y: 330,
+    book: 'IV', bookName: 'ORIGEN', color: '#F9A825', bookColor: '#8D6E63'
+  }
+];
+
+// =========================================
+// RENDER MAP MARKERS
+// =========================================
+const markersGroup = document.getElementById('markers-group');
+const legendContainer = document.getElementById('mapLegend');
+
+const BOOK_COLORS = {
+  'I': '#C4952A',
+  'II': '#7CB342',
+  'III': '#E53935',
+  'IV': '#8D6E63'
+};
+
+let selectedIngredient = null;
+
+INGREDIENTS.forEach(ing => {
+  const bookColor = BOOK_COLORS[ing.book];
+
+  // Create marker group
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('class', 'marker');
+  g.setAttribute('id', `marker-${ing.id}`);
+  g.addEventListener('click', () => selectIngredient(ing));
+
+  // Pulse ring
+  const pulseCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  pulseCircle.setAttribute('cx', ing.x);
+  pulseCircle.setAttribute('cy', ing.y);
+  pulseCircle.setAttribute('r', '10');
+  pulseCircle.setAttribute('fill', 'none');
+  pulseCircle.setAttribute('stroke', bookColor);
+  pulseCircle.setAttribute('stroke-width', '1');
+  pulseCircle.setAttribute('opacity', '0.4');
+  pulseCircle.setAttribute('class', 'marker-pulse');
+  pulseCircle.style.display = 'none';
+
+  // Outer ring
+  const outerCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  outerCircle.setAttribute('cx', ing.x);
+  outerCircle.setAttribute('cy', ing.y);
+  outerCircle.setAttribute('r', '8');
+  outerCircle.setAttribute('fill', 'none');
+  outerCircle.setAttribute('stroke', bookColor);
+  outerCircle.setAttribute('stroke-width', '1');
+  outerCircle.setAttribute('opacity', '0.5');
+  outerCircle.setAttribute('class', 'marker-circle');
+
+  // Inner dot
+  const innerCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  innerCircle.setAttribute('cx', ing.x);
+  innerCircle.setAttribute('cy', ing.y);
+  innerCircle.setAttribute('r', '5');
+  innerCircle.setAttribute('fill', bookColor);
+  innerCircle.setAttribute('stroke', 'rgba(26,14,8,0.8)');
+  innerCircle.setAttribute('stroke-width', '1');
+  innerCircle.setAttribute('class', 'marker-circle');
+
+  // Label
+  const labelOffY = ing.y < 100 ? 18 : -12;
+  const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  text.setAttribute('x', ing.x);
+  text.setAttribute('y', ing.y + labelOffY);
+  text.setAttribute('class', 'marker-label');
+  text.setAttribute('font-family', 'Cinzel');
+  text.setAttribute('font-size', '8');
+  text.setAttribute('fill', bookColor);
+  text.setAttribute('text-anchor', 'middle');
+  text.setAttribute('letter-spacing', '0.5');
+  text.textContent = ing.name.toUpperCase();
+
+  g.appendChild(pulseCircle);
+  g.appendChild(outerCircle);
+  g.appendChild(innerCircle);
+  g.appendChild(text);
+
+  markersGroup.appendChild(g);
+
+  // Legend item
+  const li = document.createElement('div');
+  li.className = 'legend-item';
+  li.id = `legend-${ing.id}`;
+  li.innerHTML = `
+    <div class="legend-dot" style="background:${bookColor}"></div>
+    <span class="legend-text">${ing.name}</span>
+  `;
+  li.addEventListener('click', () => selectIngredient(ing));
+  legendContainer.appendChild(li);
+});
+
+function selectIngredient(ing) {
+  if (selectedIngredient === ing.id) {
+    // Deselect
+    clearSelection();
+    return;
+  }
+
+  // Clear previous
+  clearSelection(false);
+  selectedIngredient = ing.id;
+
+  // Highlight marker
+  const markerEl = document.getElementById(`marker-${ing.id}`);
+  if (markerEl) {
+    markerEl.classList.add('selected');
+    const pulse = markerEl.querySelector('.marker-pulse');
+    if (pulse) pulse.style.display = 'block';
+    const labels = markerEl.querySelectorAll('.marker-label');
+    labels.forEach(l => l.style.opacity = '1');
+  }
+
+  // Highlight legend
+  const legendEl = document.getElementById(`legend-${ing.id}`);
+  if (legendEl) legendEl.classList.add('selected');
+
+  // Update info panel
+  const bookColor = BOOK_COLORS[ing.book];
+  document.getElementById('infoPanelDefault').classList.add('hidden');
+  const content = document.getElementById('infoPanelContent');
+  content.classList.add('visible');
+
+  document.getElementById('infoBookTag').textContent = `LIBRO ${ing.book} — ${ing.bookName}`;
+  document.getElementById('infoBookTag').style.background = `${bookColor}22`;
+  document.getElementById('infoBookTag').style.color = bookColor;
+  document.getElementById('infoBookTag').style.border = `1px solid ${bookColor}44`;
+  document.getElementById('infoName').textContent = ing.name.toUpperCase();
+  document.getElementById('infoRegion').textContent = ing.region;
+  document.getElementById('infoState').textContent = `✦ ${ing.state}`;
+  document.getElementById('infoDesc').textContent = ing.description;
+  document.getElementById('infoFact').textContent = ing.funFact;
+  document.getElementById('infoHeader').style.borderBottomColor = `${bookColor}33`;
+}
+
+function clearSelection(resetPanel = true) {
+  selectedIngredient = null;
+  document.querySelectorAll('.marker').forEach(m => {
+    m.classList.remove('selected');
+    const pulse = m.querySelector('.marker-pulse');
+    if (pulse) pulse.style.display = 'none';
+    const labels = m.querySelectorAll('.marker-label');
+    labels.forEach(l => l.style.opacity = '0');
+  });
+  document.querySelectorAll('.legend-item').forEach(l => l.classList.remove('selected'));
+
+  if (resetPanel) {
+    document.getElementById('infoPanelDefault').classList.remove('hidden');
+    document.getElementById('infoPanelContent').classList.remove('visible');
+  }
+}
+
+// =========================================
+// RENDER BOOKS
+// =========================================
+function createBottleSVG(color, height = 80) {
+  return `
+  <svg viewBox="0 0 32 80" width="32" height="${height}" xmlns="http://www.w3.org/2000/svg">
+    <!-- Cork/wood cap -->
+    <rect x="10" y="2" width="12" height="7" rx="2" fill="#C4952A" opacity="0.9"/>
+    <!-- Neck -->
+    <rect x="12" y="8" width="8" height="12" fill="rgba(255,255,255,0.15)" stroke="${color}" stroke-width="0.5"/>
+    <!-- Leather wrap -->
+    <rect x="11" y="19" width="10" height="5" fill="#8B4A2B" rx="0.5"/>
+    <!-- Body -->
+    <rect x="7" y="24" width="18" height="44" rx="2" fill="${color}" opacity="0.85"/>
+    <!-- Label area -->
+    <rect x="9" y="32" width="14" height="22" rx="1" fill="rgba(245,239,230,0.9)" opacity="0.9"/>
+    <!-- Label text lines -->
+    <rect x="11" y="36" width="10" height="1" rx="0.5" fill="${color}" opacity="0.4"/>
+    <rect x="12" y="39" width="8" height="0.8" rx="0.4" fill="${color}" opacity="0.3"/>
+    <rect x="11" y="46" width="10" height="0.8" rx="0.4" fill="${color}" opacity="0.2"/>
+    <rect x="11" y="49" width="8" height="0.8" rx="0.4" fill="${color}" opacity="0.15"/>
+    <!-- Pendant (leather agave shape) -->
+    <ellipse cx="8" cy="27" rx="4" ry="5" fill="#8B4A2B" opacity="0.8"/>
+    <line x1="8" y1="22" x2="11.5" y2="21" stroke="#8B4A2B" stroke-width="0.8"/>
+  </svg>`;
+}
+
+const booksGrid = document.getElementById('booksGrid');
+
+BOOKS.forEach(book => {
+  const card = document.createElement('div');
+  card.className = 'book-card';
+
+  const bottlesHTML = book.ingredients.map((ing, i) => `
+    <div class="bottle-sketch">
+      <div class="bottle-svg-container">${createBottleSVG(book.bottleColors[i])}</div>
+      <div class="bottle-name">${ing.name}<br><span style="font-size:7px;opacity:0.6">${ing.region}</span></div>
+    </div>
+  `).join('');
+
+  card.innerHTML = `
+    <div class="book-spine-visual" style="${book.bgGradient ? 'background:' + book.bgGradient : ''}">
+      <div class="book-spine-side" style="background:${book.spineColor}; color:${book.accentColor}">
+        AMAREL · LIBRO ${book.id}
+      </div>
+      <div class="book-cover-area">
+        <div class="book-cover-border"></div>
+        <div class="book-number" style="color:${book.accentColor}">LIBRO ${book.id} de IV</div>
+        <div>
+          <div class="book-agave-icon" style="color:${book.accentColor}">✦</div>
+          <div class="book-cover-title" style="color:${book.textColor}">${book.name}</div>
+          <div class="book-cover-subtitle" style="color:${book.accentColor}">${book.subtitle}</div>
+        </div>
+        <div style="font-family:Cinzel; font-size:8px; letter-spacing:2px; color:${book.accentColor}; opacity:0.6; text-align:right">
+          AMAREL · 3 × 100ML
+        </div>
+      </div>
+    </div>
+
+    <div class="book-interior" style="border-top-color:${book.accentColor}40">
+      <div class="book-interior-label">INTERIOR DEL LIBRO — BOCETO</div>
+      <div class="bottles-row">
+        ${bottlesHTML}
+      </div>
+      <p style="font-family:'IM Fell English', serif; font-style:italic; font-size:11px; color:var(--brown-mid); line-height:1.5; border-top:1px solid rgba(44,26,14,0.15); padding-top:8px; margin-top:4px; opacity:0.8">${book.description}</p>
+    </div>
+  `;
+
+  booksGrid.appendChild(card);
+});
+
+// =========================================
+// TAB SWITCHING
+// =========================================
+function showTab(tabName) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tabName).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>
